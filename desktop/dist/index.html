@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Airgap</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <!-- 1. First-Time Setup View -->
+      <section id="view-setup" class="auth-card" hidden>
+        <img class="brand-logo" src="icon.png" alt="Airgap" width="44" height="44" />
+        <h1>Create Your Vault</h1>
+        <p class="subtitle">
+          100% offline, Argon2id + XChaCha20-Poly1305 encrypted on this device.
+        </p>
+        <form id="setup-form" class="stack">
+          <label class="field">
+            <span>Master Password</span>
+            <input
+              id="setup-password"
+              type="password"
+              autocomplete="new-password"
+              minlength="8"
+              required
+              placeholder="At least 8 characters"
+            />
+          </label>
+          <div class="strength-meter" aria-live="polite">
+            <div id="strength-bar" class="strength-bar"></div>
+          </div>
+          <p id="strength-label" class="hint">Enter a strong master passphrase</p>
+          <label class="field">
+            <span>Confirm Master Password</span>
+            <input
+              id="setup-confirm"
+              type="password"
+              autocomplete="new-password"
+              minlength="8"
+              required
+              placeholder="Re-enter master password"
+            />
+          </label>
+          <p id="setup-error" class="error-text" role="alert" hidden></p>
+          <button type="submit" class="btn btn-primary">Initialize Vault</button>
+        </form>
+      </section>
+
+      <!-- 2. Unlock View -->
+      <section id="view-unlock" class="auth-card" hidden>
+        <img class="brand-logo" src="icon.png" alt="Airgap" width="44" height="44" />
+        <h1>Airgap</h1>
+        <p class="subtitle">Enter your master password to unlock.</p>
+        <form id="unlock-form" class="stack">
+          <label class="field">
+            <span>Master Password</span>
+            <input
+              id="unlock-password"
+              type="password"
+              autocomplete="current-password"
+              required
+              placeholder="Master password"
+            />
+          </label>
+          <p id="unlock-error" class="error-text" role="alert" hidden></p>
+          <button type="submit" class="btn btn-primary">Unlock Vault</button>
+        </form>
+        <p id="vault-path-caption" class="caption"></p>
+      </section>
+
+      <!-- 3. Main Unlocked Vault View -->
+      <section id="view-vault" class="vault-view" hidden>
+        <header class="topbar">
+          <div class="search-wrap">
+            <input
+              id="search-input"
+              type="search"
+              placeholder="Search entries or domains…"
+              aria-label="Search entries"
+            />
+          </div>
+          <div class="topbar-actions">
+            <button id="btn-new" type="button" class="btn btn-primary btn-sm">+ New</button>
+            <button id="btn-settings" type="button" class="btn btn-ghost btn-sm" aria-label="Settings">
+              Settings
+            </button>
+            <button id="btn-lock" type="button" class="btn btn-ghost btn-sm">Lock</button>
+          </div>
+        </header>
+
+        <div id="clipboard-banner" class="clipboard-banner" hidden aria-live="polite">
+          <span>Password copied — clearing clipboard in <strong id="clipboard-countdown">20</strong>s</span>
+        </div>
+
+        <main id="entry-list" class="entry-list" aria-live="polite"></main>
+      </section>
+    </div>
+
+    <!-- Upsert Entry Dialog -->
+    <dialog id="entry-dialog" aria-labelledby="entry-dialog-title">
+      <form id="entry-form" class="dialog-panel stack">
+        <header class="dialog-header">
+          <h1 id="entry-dialog-title">New Credential</h1>
+          <button id="entry-dialog-close" type="button" class="btn btn-ghost btn-sm" aria-label="Close">
+            ✕
+          </button>
+        </header>
+        <input id="entry-id" type="hidden" />
+        <label class="field">
+          <span>Title</span>
+          <input id="entry-title" type="text" required placeholder="e.g. GitHub" autofocus />
+        </label>
+        <label class="field">
+          <span>Website URL</span>
+          <input id="entry-url" type="text" placeholder="https://github.com" />
+        </label>
+        <label class="field">
+          <span>Username / Email</span>
+          <input id="entry-username" type="text" required placeholder="alice@example.com" />
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <div class="input-row">
+            <input id="entry-password" type="password" required placeholder="Secret password" />
+            <button id="btn-generate-pw" type="button" class="btn btn-ghost btn-sm">Generate</button>
+          </div>
+        </label>
+        <label class="field">
+          <span>TOTP Secret (optional)</span>
+          <input id="entry-totp" type="text" placeholder="JBSWY3DPEHPK3PXP" />
+        </label>
+        <label class="field">
+          <span>Notes (optional)</span>
+          <textarea id="entry-notes" rows="2" placeholder="Encrypted notes"></textarea>
+        </label>
+        <p id="entry-error" class="error-text" role="alert" hidden></p>
+        <footer class="dialog-footer">
+          <button id="btn-delete-entry" type="button" class="btn btn-danger btn-sm" hidden>
+            Delete
+          </button>
+          <div class="spacer"></div>
+          <button id="btn-cancel-entry" type="button" class="btn btn-ghost btn-sm">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm">Save</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <!-- Settings Dialog -->
+    <dialog id="settings-dialog" aria-labelledby="settings-dialog-title">
+      <div class="dialog-panel stack">
+        <header class="dialog-header">
+          <h1 id="settings-dialog-title">Vault Settings</h1>
+          <button id="settings-dialog-close" type="button" class="btn btn-ghost btn-sm" aria-label="Close">
+            ✕
+          </button>
+        </header>
+
+        <section class="settings-section">
+          <h2>Auto-Lock Timeout</h2>
+          <select id="auto-lock-select" aria-label="Auto-lock timeout">
+            <option value="1">1 minute</option>
+            <option value="5">5 minutes</option>
+            <option value="15">15 minutes</option>
+            <option value="30">30 minutes</option>
+            <option value="never">Never</option>
+          </select>
+        </section>
+
+        <section class="settings-section stack">
+          <h2>Rotate Master Password</h2>
+          <input id="rotate-old" type="password" placeholder="Current master password" />
+          <input id="rotate-new" type="password" placeholder="New master password (min 8 chars)" />
+          <button id="btn-rotate-pw" type="button" class="btn btn-ghost btn-sm">
+            Update Master Password
+          </button>
+        </section>
+
+        <section class="settings-section stack">
+          <h2>Encrypted Backup</h2>
+          <input id="backup-path" type="text" placeholder="/path/to/vault-backup.lvault" />
+          <div class="input-row">
+            <button id="btn-export-backup" type="button" class="btn btn-ghost btn-sm">Export</button>
+            <input id="import-pw" type="password" placeholder="Backup password" />
+            <button id="btn-import-backup" type="button" class="btn btn-ghost btn-sm">Import</button>
+          </div>
+        </section>
+
+        <section class="settings-section stack">
+          <h2>Browser Native Host</h2>
+          <input id="native-chrome-id" type="text" placeholder="Chrome/Brave/Edge Extension ID" />
+          <input id="native-firefox-id" type="text" placeholder="Firefox Extension ID (e.g. localvault@org)" />
+          <button id="btn-install-native" type="button" class="btn btn-primary btn-sm">
+            Register Browser Native Hosts
+          </button>
+        </section>
+
+        <p id="settings-status" class="hint" role="status" hidden></p>
+      </div>
+    </dialog>
+
+    <script src="app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,52 @@
+name: Bug Report
+description: Report a reproducible bug in Airgap Desktop, Native Host, or Browser Extension
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Description
+      description: Clear summary of what happened and what you expected to happen.
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System
+      options:
+        - macOS (Apple Silicon)
+        - macOS (Intel)
+        - Windows 11
+        - Windows 10
+        - Linux
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser & Version (if applicable)
+      placeholder: e.g., Chrome 131, Brave 1.73, Firefox 133
+  - type: input
+    id: version
+    attributes:
+      label: Airgap Version / Commit
+      placeholder: e.g., 0.1.0
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Open Airgap...
+        2. Click...
+        3. Observe...
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Error Messages / Logs
+      description: Please remove any sensitive data before pasting.
+      render: text

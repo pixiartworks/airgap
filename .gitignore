@@ -1,0 +1,25 @@
+# Rust build artifacts
+/target/
+/desktop/src-tauri/binaries/native-host-*
+
+# Release bundles
+/dist/
+
+# OS, editor, and tool directories
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*.log
+.cursor/
+.vscode/
+.idea/
+
+# Local vault files & backups (never commit real or test vaults)
+*.lvault
+*.lvault.bak
+*.lvault.tmp
+settings.json
+
+# Node artifacts (if any local tooling is added)
+node_modules/

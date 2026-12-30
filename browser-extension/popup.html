@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Airgap</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="popup">
+      <header class="header">
+        <div class="brand">
+          <img class="brand-logo" src="icons/icon48.png" alt="Airgap" width="24" height="24" />
+          <strong>Airgap</strong>
+        </div>
+        <button id="btn-lock" type="button" class="btn btn-sm" hidden>Lock</button>
+      </header>
+
+      <section id="status-banner" class="status-card" aria-live="polite">
+        Connecting to Airgap…
+      </section>
+
+      <section id="credentials-section" class="section" hidden>
+        <h2 id="domain-heading">Matching Logins</h2>
+        <div id="credentials-list" class="cred-list"></div>
+      </section>
+
+      <section class="section">
+        <h2>Password Generator</h2>
+        <div class="gen-output-row">
+          <input id="gen-output" type="text" readonly aria-label="Generated password" />
+          <button id="btn-regen" type="button" class="btn btn-sm" title="Regenerate">↻</button>
+        </div>
+        <div class="gen-controls">
+          <label class="range-label">
+            <span>Length: <strong id="gen-length-val">20</strong></span>
+            <input id="gen-length" type="range" min="12" max="64" value="20" />
+          </label>
+          <div class="toggles">
+            <label><input id="opt-upper" type="checkbox" checked /> A-Z</label>
+            <label><input id="opt-lower" type="checkbox" checked /> a-z</label>
+            <label><input id="opt-digits" type="checkbox" checked /> 0-9</label>
+            <label><input id="opt-symbols" type="checkbox" checked /> !@#</label>
+          </div>
+          <div class="gen-actions">
+            <button id="btn-copy-gen" type="button" class="btn btn-sm">Copy</button>
+            <button id="btn-fill-gen" type="button" class="btn btn-primary btn-sm">Fill Tab</button>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
