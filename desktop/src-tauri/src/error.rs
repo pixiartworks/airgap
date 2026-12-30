@@ -24,6 +24,7 @@ pub enum DesktopError {
     #[error("vault error: {0}")]
     Vault(#[from] core_crypto::VaultError),
 
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     #[error("native host error: {0}")]
     NativeHost(#[from] native_host::NativeHostError),
 

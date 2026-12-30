@@ -39,6 +39,10 @@ async function refreshStatus() {
   document.getElementById("vault-path-caption").textContent = status.vault_path;
   document.getElementById("auto-lock-select").value =
     status.auto_lock_minutes == null ? "never" : String(status.auto_lock_minutes);
+  const nativeSection = document.getElementById("native-host-settings");
+  if (nativeSection) {
+    nativeSection.hidden = !status.socket_path;
+  }
 
   if (!status.initialized) {
     showView("setup");

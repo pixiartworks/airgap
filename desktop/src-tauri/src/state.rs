@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use core_crypto::{KdfParams, UnlockedVault, VaultError};
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 use native_host::ipc::{default_ipc_endpoint, IpcEndpoint};
 use serde::{Deserialize, Serialize};
 use tempfile::NamedTempFile;
@@ -26,6 +27,7 @@ pub struct VaultStatus {
 
 pub struct VaultRuntime {
     pub vault_path: PathBuf,
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     pub socket_endpoint: IpcEndpoint,
     pub unlocked: Option<UnlockedVault>,
     pub last_activity: Instant,
@@ -80,6 +82,7 @@ fn save_auto_lock_setting(
 }
 
 impl VaultRuntime {
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     pub fn new() -> Result<Self, DesktopError> {
         let home = dirs::home_dir().ok_or_else(|| {
             DesktopError::InvalidInput("unable to resolve home directory".to_string())
@@ -89,6 +92,7 @@ impl VaultRuntime {
         Ok(Self::with_paths(vault_path, socket_endpoint))
     }
 
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     pub fn with_paths(vault_path: PathBuf, socket_endpoint: IpcEndpoint) -> Self {
         let auto_lock_minutes = load_auto_lock_setting(&vault_path)
             .map(|s| s.auto_lock_minutes)
@@ -103,18 +107,37 @@ impl VaultRuntime {
         }
     }
 
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    pub fn for_vault_path(vault_path: PathBuf) -> Self {
+        let auto_lock_minutes = load_auto_lock_setting(&vault_path)
+            .map(|s| s.auto_lock_minutes)
+            .unwrap_or(Some(5));
+        Self {
+            vault_path,
+            unlocked: None,
+            last_activity: Instant::now(),
+            auto_lock_minutes,
+            clipboard_clear_token: 0,
+        }
+    }
+
     pub fn save_settings(&self) -> Result<(), DesktopError> {
         save_auto_lock_setting(&self.vault_path, self.auto_lock_minutes)
     }
 
     pub fn status(&self) -> VaultStatus {
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        let socket_path = self.socket_endpoint.display_label();
+        #[cfg(any(target_os = "android", target_os = "ios"))]
+        let socket_path = String::new();
+
         VaultStatus {
             initialized: self.vault_path.exists(),
             unlocked: self.unlocked.is_some(),
             vault_path: self.vault_path.display().to_string(),
             entry_count: self.unlocked.as_ref().map(|v| v.list_entries().len()),
             auto_lock_minutes: self.auto_lock_minutes,
-            socket_path: self.socket_endpoint.display_label(),
+            socket_path,
         }
     }
 
@@ -185,6 +208,7 @@ impl VaultRuntime {
 
 /// Schedules a 20-second clipboard wipe that clears the system clipboard only if
 /// no newer copy occurred and the clipboard still holds `secret`.
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub fn schedule_clipboard_clear(
     secret: Zeroizing<String>,
     token: u64,
@@ -212,7 +236,32 @@ pub fn schedule_clipboard_clear(
     });
 }
 
-#[cfg(test)]
+#[cfg(any(target_os = "android", target_os = "ios"))]
+pub fn schedule_clipboard_clear(
+    secret: Zeroizing<String>,
+    token: u64,
+    state: SharedVaultState,
+    app: tauri::AppHandle,
+) {
+    use tauri_plugin_clipboard_manager::ClipboardExt;
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(Duration::from_secs(20)).await;
+        let still_current = state
+            .lock()
+            .map(|guard| guard.clipboard_clear_token == token)
+            .unwrap_or(false);
+        if !still_current {
+            return;
+        }
+        if let Ok(current) = app.clipboard().read_text() {
+            if current == secret.as_str() {
+                let _ = app.clipboard().write_text(String::new());
+            }
+        }
+    });
+}
+
+#[cfg(all(test, not(any(target_os = "android", target_os = "ios"))))]
 mod tests {
     use super::*;
     use native_host::ipc::IpcEndpoint;

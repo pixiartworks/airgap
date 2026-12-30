@@ -2,6 +2,12 @@
 /target/
 /desktop/src-tauri/binaries/native-host-*
 
+# Android generated build outputs & signing keys
+/desktop/src-tauri/gen/android/app/build/
+/desktop/src-tauri/gen/android/.gradle/
+*.jks
+*.keystore
+
 # Release bundles
 /dist/
 

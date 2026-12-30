@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, Utc};
 use core_crypto::{crypto, KdfParams, NewVaultEntry, UnlockedVault, VaultError};
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 use native_host::manifest::{install_manifests, InstallOptions};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, State};
@@ -259,6 +260,7 @@ pub fn reveal_password(
 pub fn copy_password(
     id: String,
     state: State<'_, SharedVaultState>,
+    app: AppHandle,
 ) -> Result<u64, DesktopError> {
     let uuid = Uuid::parse_str(&id).map_err(|e| DesktopError::InvalidInput(e.to_string()))?;
     let (password, token) = {
@@ -276,11 +278,27 @@ pub fn copy_password(
         (password, token)
     };
 
-    let mut cb = arboard::Clipboard::new().map_err(|e| DesktopError::Clipboard(e.to_string()))?;
-    cb.set_text(password.as_str())
-        .map_err(|e| DesktopError::Clipboard(e.to_string()))?;
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    {
+        let _ = &app;
+        let mut cb =
+            arboard::Clipboard::new().map_err(|e| DesktopError::Clipboard(e.to_string()))?;
+        cb.set_text(password.as_str())
+            .map_err(|e| DesktopError::Clipboard(e.to_string()))?;
 
-    schedule_clipboard_clear(password, token, state.inner().clone());
+        schedule_clipboard_clear(password, token, state.inner().clone());
+    }
+
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    {
+        use tauri_plugin_clipboard_manager::ClipboardExt;
+        app.clipboard()
+            .write_text(password.as_str())
+            .map_err(|e| DesktopError::Clipboard(e.to_string()))?;
+
+        schedule_clipboard_clear(password, token, state.inner().clone(), app);
+    }
+
     Ok(20)
 }
 
@@ -520,6 +538,7 @@ pub fn update_auto_lock(
     Ok(status)
 }
 
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 #[tauri::command]
 pub fn install_native_hosts(
     chrome_id: Option<String>,
@@ -568,7 +587,7 @@ pub fn install_native_hosts(
         .collect())
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(any(target_os = "android", target_os = "ios"))))]
 mod tests {
     use super::*;
     use std::sync::{Arc, Mutex};
