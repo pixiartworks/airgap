@@ -10,12 +10,13 @@ permissions:
 
 jobs:
   release-desktop:
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         include:
           - platform: macos-latest
-            args: ""
+            args: "--bundles app"
           - platform: ubuntu-latest
             args: ""
           - platform: windows-latest
@@ -59,6 +60,7 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CI: "true"
         with:
           projectPath: desktop/src-tauri
           tagName: ${{ github.ref_name }}
