@@ -54,6 +54,7 @@ pub fn build_firefox_manifest(exe_path: &Path, extension_id: &str) -> serde_json
 }
 
 fn resolve_browser_targets() -> Result<Vec<BrowserTarget>> {
+    #[cfg(not(windows))]
     let file_name = format!("{HOST_NAME}.json");
 
     #[cfg(target_os = "macos")]
